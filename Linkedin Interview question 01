@@ -1,0 +1,33 @@
+The Java first round has changed in 2026.
+It is no longer a coding test.
+It is 20 production scenarios. Here they are:
+
+𝗖𝗢𝗥𝗘 𝗝𝗔𝗩𝗔
+1. A HashMap holds 1 million entries and performance is degrading. What is the root cause, and how do you resolve it?
+2. Your code uses synchronized everywhere and the application is slow. What is the underlying issue?
+3. Double-checked locking in a singleton. Why is volatile required?
+4. A ThreadLocal variable is causing a memory leak. How does it happen?
+5. wait vs sleep. Where could each one lead to a deadlock?
+
+𝗝𝗩𝗠 𝗔𝗡𝗗 𝗠𝗘𝗠𝗢𝗥𝗬
+6. The service ran stable for 30 days, then crashed with OutOfMemoryError. No code changes. What happened?
+7. GC triggers every 30 seconds and pauses the application for 2 seconds each time. How do you fix it?
+8. When would you choose G1GC over ZGC in production?
+
+𝗦𝗣𝗥𝗜𝗡𝗚 𝗕𝗢𝗢𝗧
+9. @Transactional on a private method silently has no effect. Why?
+10. Two beans of the same type exist. How does Spring resolve which one to inject?
+11. An @Async method throws an exception and nothing handles it. What happens?
+12. Startup takes 45 seconds. How do you diagnose and optimize it?
+
+𝗗𝗔𝗧𝗔𝗕𝗔𝗦𝗘 𝗔𝗡𝗗 𝗝𝗣𝗔
+13. LazyInitializationException occurs in production but not in dev. Why?
+14. A JPA query performs well at 100 rows but takes 45 seconds at 1 million. What is wrong?
+15. Two transactions update the same row concurrently, and one silently overwrites the other. How do you prevent it?
+
+𝗦𝗬𝗦𝗧𝗘𝗠 𝗗𝗘𝗦𝗜𝗚𝗡 𝗔𝗡𝗗 𝗣𝗥𝗢𝗗𝗨𝗖𝗧𝗜𝗢𝗡
+16. Your payment API receives the same request twice due to a network retry. How do you prevent a duplicate charge?
+17. Service A calls Service B. B is down, A keeps retrying, and B cannot recover. Which pattern addresses this?
+18. The Redis cache is working, yet database load remains at 100 percent. What is going wrong?
+19. Response time is 20ms normally but reaches 8 seconds under load, with no errors in the logs. Where do you start?
+20. A feature is deployed on Friday evening. By Monday morning, everything is slow, and no code was changed. What happened?

@@ -70,6 +70,56 @@ Please complete Stage 1 and share the following information:
 4. Any error messages, if encountered.
 Don't proceed to SSH connectivity yet.
 
+
+from fastapi import FastAPI
+from datetime import datetime, timezone
+
+app = FastAPI(
+    title="Infrastructure Monitoring API",
+    description="Centralized monitoring for SIT, UAT and Production",
+    version="1.0.0"
+)
+
+
+@app.get("/")
+def home():
+    return {
+        "application": "Infrastructure Monitor",
+        "message": "Monitoring API is running",
+        "timestamp": datetime.now(timezone.utc).isoformat()
+    }
+
+
+@app.get("/health")
+def health_check():
+    return {
+        "status": "UP",
+        "service": "Infrastructure Monitoring API"
+    }
+
+
+@app.get("/api/v1/environments")
+def get_environments():
+    return {
+        "environments": ["UAT"],
+        "message": "Environment configuration loaded"
+    }
+
+
+@app.get("/api/v1/monitoring/status")
+def monitoring_status():
+    return {
+        "monitoring_active": False,
+        "message": "Monitoring engine is not started yet",
+        "last_execution": None
+    }
+
+
+
+
+
+
+
 Once Stage 1 is verified, we will build the first FastAPI application and test it locally. Then we will establish SSH connectivity to just one UAT Linux server before expanding to the remaining servers.
 
 Our first milestone is simple: successfully connect to one UAT server from your Windows laptop and retrieve its hostname and uptime through our monitoring application.

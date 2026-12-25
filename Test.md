@@ -117,6 +117,127 @@ def monitoring_status():
 
 
 
+-----------
+
+
+
+import paramiko
+from pathlib import Path
+
+
+class SSHConnectionError(Exception):
+    pass
+
+
+class SSHManager:
+
+    def __init__(self, timeout=10):
+        self.timeout = timeout
+
+    def execute_command(self, ssh, command):
+        try:
+            stdin, stdout, stderr = ssh.exec_command(
+                command,
+                timeout=self.timeout
+            )
+
+            output = stdout.read().decode("utf-8", errors="replace")
+            error = stderr.read().decode("utf-8", errors="replace")
+            exit_code = stdout.channel.recv_exit_status()
+
+            if exit_code != 0:
+                raise SSHConnectionError(
+                    f"Command failed: {error.strip()}"
+                )
+
+            return output.strip()
+
+        except Exception as exc:
+            if isinstance(exc, SSHConnectionError):
+                raise
+            raise SSHConnectionError(
+                f"Remote command execution failed: {exc}"
+            ) from exc
+
+    def get_server_information(
+        self,
+        host,
+        username,
+        password,
+        port=22
+    ):
+        ssh = paramiko.SSHClient()
+
+        # Load previously verified SSH host keys.
+        known_hosts = Path.home() / ".ssh" / "known_hosts"
+
+        if not known_hosts.is_file():
+            raise SSHConnectionError(
+                "SSH known_hosts file not found. "
+                "Verify and register the server host key first."
+            )
+
+        ssh.load_host_keys(str(known_hosts))
+
+        # Never automatically trust an unknown server.
+        ssh.set_missing_host_key_policy(
+            paramiko.RejectPolicy()
+        )
+
+        try:
+            ssh.connect(
+                hostname=host,
+                port=port,
+                username=username,
+                password=password,
+                timeout=self.timeout,
+                banner_timeout=self.timeout,
+                auth_timeout=self.timeout,
+                allow_agent=False,
+                look_for_keys=False
+            )
+
+            hostname = self.execute_command(
+                ssh, "hostname"
+            )
+
+            uptime = self.execute_command(
+                ssh, "uptime"
+            )
+
+            os_release = self.execute_command(
+                ssh, "cat /etc/os-release"
+            )
+
+            return {
+                "hostname": hostname,
+                "uptime": uptime,
+                "os_release": os_release,
+                "connection_status": "CONNECTED"
+            }
+
+        except paramiko.AuthenticationException as exc:
+            raise SSHConnectionError(
+                "SSH authentication failed. Verify credentials."
+            ) from exc
+
+        except paramiko.BadHostKeyException as exc:
+            raise SSHConnectionError(
+                "SSH host key mismatch. Verify with your administrator."
+            ) from exc
+
+        except paramiko.SSHException as exc:
+            raise SSHConnectionError(
+                f"SSH protocol error: {exc}"
+            ) from exc
+
+        except OSError as exc:
+            raise SSHConnectionError(
+                f"Network or connection error: {exc}"
+            ) from exc
+
+        finally:
+            ssh.close()
 
 
 

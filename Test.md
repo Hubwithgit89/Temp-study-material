@@ -244,3 +244,111 @@ class SSHManager:
 Once Stage 1 is verified, we will build the first FastAPI application and test it locally. Then we will establish SSH connectivity to just one UAT Linux server before expanding to the remaining servers.
 
 Our first milestone is simple: successfully connect to one UAT server from your Windows laptop and retrieve its hostname and uptime through our monitoring application.
+
+
+
+
+
+-----------
+
+
+
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, SecretStr, Field
+
+from backend.ssh.ssh_manager import (
+    SSHManager,
+    SSHConnectionError
+)
+
+router = APIRouter(
+    prefix="/api/v1/ssh",
+    tags=["SSH Connectivity"]
+)
+
+
+class SSHConnectionRequest(BaseModel):
+    host: str = Field(min_length=1, max_length=253)
+    port: int = Field(default=22, ge=1, le=65535)
+    username: str = Field(min_length=1, max_length=128)
+    password: SecretStr
+
+
+@router.post("/test")
+def test_ssh_connection(request: SSHConnectionRequest):
+
+    manager = SSHManager(timeout=10)
+
+    try:
+        result = manager.get_server_information(
+            host=request.host,
+            port=request.port,
+            username=request.username,
+            password=request.password.get_secret_value()
+        )
+
+        return {
+            "status": "SUCCESS",
+            "server_information": result
+        }
+
+    except SSHConnectionError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail=str(exc)
+        ) from exc
+
+
+
+--------
+
+
+from fastapi import FastAPI
+from datetime import datetime, timezone
+
+from backend.api.ssh_api import router as ssh_router
+
+app = FastAPI(
+    title="Infrastructure Monitoring API",
+    description="Centralized monitoring for SIT, UAT and Production",
+    version="1.0.0"
+)
+
+app.include_router(ssh_router)
+
+
+@app.get("/")
+def home():
+    return {
+        "application": "Infrastructure Monitor",
+        "message": "Monitoring API is running",
+        "timestamp": datetime.now(timezone.utc).isoformat()
+    }
+
+
+@app.get("/health")
+def health_check():
+    return {
+        "status": "UP",
+        "service": "Infrastructure Monitoring API"
+    }
+
+
+@app.get("/api/v1/environments")
+def get_environments():
+    return {
+        "environments": ["UAT"],
+        "message": "Environment configuration loaded"
+    }
+
+
+@app.get("/api/v1/monitoring/status")
+def monitoring_status():
+    return {
+        "monitoring_active": False,
+        "message": "Monitoring engine is not started yet",
+        "last_execution": None
+    }
+
+
+---------
